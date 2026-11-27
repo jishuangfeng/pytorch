@@ -47,6 +47,7 @@ from torch.testing._internal.common_utils import (
     parametrize,
     run_tests,
     serialTest,
+    skipIfCppFakeTensor,
     subtest,
     suppress_warnings,
     TEST_WITH_TSAN,
@@ -964,13 +965,6 @@ print(torch.xpu.is_initialized())
     def test_sleep(self):
         # clock_rate() returns MHz; multiply by 1e6 to get ~1 second of device cycles.
         cycles = int(torch.xpu.clock_rate() * 1_000_000)
-        # Some Xe GPU's bundled IGC is too old to support it.
-        if not Xe2_Or_Later:
-            with self.assertRaisesRegex(
-                NotImplementedError, "is not supported on this device"
-            ):
-                torch.xpu._sleep(cycles)
-            return
         # Drain the stream to a known idle state, then verify _sleep() enqueues
         # asynchronously: stream should be busy right after the call and idle only
         # after synchronize() completes.
@@ -1061,6 +1055,7 @@ print(torch.xpu.is_initialized())
         self.assertIs(result, t)
         self.assertTrue(t.is_shared())
 
+    @skipIfCppFakeTensor("no nested tensor support")
     def test_share_memory_nested(self):
         a = torch.randn(3, 4, device="xpu")
         b = torch.randn(5, 4, device="xpu")
